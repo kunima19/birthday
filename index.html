@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>つよしくんの何回連打できるかな？ver1.0</title>
+  <style>
+    :root{--bg:#0b0b0c;--card:#0f0f10;--accent:#e53935;--muted:#bdbdbd}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#050506 0%,#0b0b0c 100%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Hiragino Kaku Gothic ProN',Meiryo,sans-serif}
+    .wrap{min-height:100%;display:grid;place-items:center;padding:32px}
+    .card{width:100%;max-width:540px;padding:28px;border-radius:16px;background:rgba(255,255,255,0.03);box-shadow:0 6px 30px rgba(0,0,0,0.6);text-align:center}
+    h1{margin:0 0 12px;font-size:20px;font-weight:600}
+    p.lead{margin:0 0 18px;color:var(--muted)}
+
+    .btn-wrap{display:flex;justify-content:center;align-items:center;margin:18px 0}
+    button#clickBtn{
+      appearance:none;border:0;padding:26px 34px;border-radius:12px;background:var(--accent);color:#fff;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(229,57,53,0.28);transition:transform .08s ease,box-shadow .08s ease;user-select:none
+    }
+    button#clickBtn:active{transform:scale(.98);box-shadow:0 6px 16px rgba(0,0,0,0.45)}
+
+    .meters{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:6px}
+    .meter{font-size:14px;color:var(--muted)}
+    .big{font-size:26px;font-weight:700}
+
+    .result{margin-top:18px;font-size:18px;min-height:56px}
+    .celebrate{color:#ffe082;font-weight:800;font-size:20px}
+
+    .small{font-size:12px;color:var(--muted);margin-top:8px}
+
+    @media (max-width:420px){button#clickBtn{padding:20px 22px;font-size:18px;border-radius:10px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="main">
+      <h1>🎉 つよしくんの連打チャレンジ</h1>
+      <p class="lead">下のボタンを押すとゲームスタート！<br>開始から10秒以内に70回クリックできたらプレゼント獲得！！</p>
+
+      <div class="btn-wrap">
+        <button id="clickBtn" aria-live="polite">押してスタート</button>
+      </div>
+
+      <div class="meters">
+        <div class="meter">回数：<span id="count" class="big">0</span>/70</div>
+        <div class="meter">残り時間：<span id="time" class="big">10.00</span>s</div>
+      </div>
+
+      <div class="result" id="result" aria-live="polite"></div>
+      <div class="small">※制限時間は最初のクリックから10秒です。</div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const btn = document.getElementById('clickBtn');
+      const countEl = document.getElementById('count');
+      const timeEl = document.getElementById('time');
+      const resultEl = document.getElementById('result');
+
+      const TARGET = 70;
+      const DURATION = 10 * 1000; // ms
+
+      let count = 0;
+      let started = false;
+      let startTime = 0;
+      let timerId = null;
+      let rafId = null;
+
+      function updateTime(){
+        if(!started) return;
+        const elapsed = Date.now() - startTime;
+        const remain = Math.max(0, (DURATION - elapsed) / 1000);
+        timeEl.textContent = remain.toFixed(2);
+        if(elapsed >= DURATION){
+          finish(false);
+        } else {
+          rafId = requestAnimationFrame(updateTime);
+        }
+      }
+
+      function finish(success){
+        started = false;
+        btn.disabled = true;
+        btn.style.cursor = 'default';
+        if(rafId) cancelAnimationFrame(rafId);
+        if(success){
+          // お祝いテキスト（アニメーション的に表示）
+          resultEl.innerHTML = '<div class="celebrate">🎉 おめでとー。結構シビアな回数にしたのに頑張ったじゃん。🎂</div>' +
+            '<div style="margin-top:8px">筋肉痛になってくれるとうれしいな！</div>';
+          // 少し光らせる
+          confettiEffect();
+        } else {
+          resultEl.innerHTML = '<div>あーりゃりゃ、ざんねんでしたー。<br>'+ count + '回クリックだってさー。もう1回やってみれば？<br>'+'リセット作ってないから再読込みしなきゃだけどねー。</div>';
+        }
+      }
+
+      function confettiEffect(){
+        // 軽い紙吹雪エフェクト（DOMで簡易表現）
+        const container = document.createElement('div');
+        container.style.position = 'fixed';
+        container.style.left = 0; container.style.top = 0; container.style.width = '100%'; container.style.height = '100%';
+        container.style.pointerEvents = 'none';
+        document.body.appendChild(container);
+
+        const colors = ['#ff5252','#ffd740','#69f0ae','#4fc3f7','#b39ddb'];
+        for(let i=0;i<60;i++){
+          const el = document.createElement('div');
+          el.textContent = '★';
+          el.style.position='absolute';
+          el.style.left = (Math.random()*100)+'%';
+          el.style.top = '-5%';
+          el.style.fontSize = (8+Math.random()*20) + 'px';
+          el.style.opacity = String(0.7 + Math.random()*0.3);
+          el.style.transform = 'translateY(0) rotate('+ (Math.random()*360) +'deg)';
+          el.style.transition = 'transform 2.2s linear, top 2.2s linear, opacity 2.2s linear';
+          el.style.color = colors[Math.floor(Math.random()*colors.length)];
+          container.appendChild(el);
+
+          // 発射
+          setTimeout(()=>{
+            el.style.top = (70 + Math.random()*30) + '%';
+            el.style.transform = 'translateY(0) rotate('+(Math.random()*360)+'deg)';
+            el.style.opacity = '0';
+          }, 10 + Math.random()*300);
+        }
+        setTimeout(()=>document.body.removeChild(container),2600);
+      }
+
+      btn.addEventListener('click', function(){
+        if(btn.disabled) return;
+        // 初回クリックでタイマー開始
+        if(!started){
+          started = true;
+          startTime = Date.now();
+          resultEl.textContent = '';
+          count = 0;
+          countEl.textContent = '0';
+          // animation frame で残り時間を更新
+          rafId = requestAnimationFrame(updateTime);
+        }
+
+        // カウント増加
+        count++;
+        countEl.textContent = String(count);
+
+        // 目標到達チェック
+        if(count >= TARGET && started){
+          finish(true);
+        }
+      });
+
+      // リセット用のキーボード (Rでリトライ)
+      document.addEventListener('keydown', (e)=>{
+        if(e.key.toLowerCase() === 'r'){
+          reset();
+        }
+      });
+
+      function reset(){
+        if(rafId) cancelAnimationFrame(rafId);
+        started = false;
+        count = 0;
+        countEl.textContent = '0';
+        timeEl.textContent = (DURATION/1000).toFixed(2);
+        resultEl.textContent = '';
+        btn.disabled = false;
+        btn.style.cursor = '';
+      }
+
+      // 初期表示
+      reset();
+
+    })();
+  </script>
+</body>
+</html>
